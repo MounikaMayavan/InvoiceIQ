@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>InvoiceIQ – Search</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"/>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="/dashboard"><i class="bi bi-receipt-cutoff me-2"></i>InvoiceIQ</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navMenu">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link" href="/dashboard"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="/upload"><i class="bi bi-cloud-upload me-1"></i>Upload</a></li>
+                <li class="nav-item"><a class="nav-link" href="/invoices"><i class="bi bi-file-earmark-text me-1"></i>Invoices</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/search"><i class="bi bi-search me-1"></i>Search</a></li>
+                <li class="nav-item"><a class="nav-link" href="/profile"><i class="bi bi-person me-1"></i>Profile</a></li>
+            </ul>
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-outline-light btn-sm" id="darkToggle"><i class="bi bi-moon-fill"></i></button>
+                <button class="btn btn-outline-light btn-sm" onclick="logout()"><i class="bi bi-box-arrow-right me-1"></i>Logout</button>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid py-4">
+    <h4 class="fw-bold mb-4"><i class="bi bi-search me-2 text-primary"></i>Search Invoices</h4>
+
+    <!-- Filter Card -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Invoice Number</label>
+                    <input type="text" id="f_invoiceNumber" class="form-control" placeholder="e.g. INV-001"/>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Vendor Name</label>
+                    <input type="text" id="f_vendor" class="form-control" placeholder="e.g. Acme Corp"/>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Category</label>
+                    <select id="f_category" class="form-select">
+                        <option value="">All Categories</option>
+                        <option>Technology</option>
+                        <option>Office</option>
+                        <option>Travel</option>
+                        <option>Marketing</option>
+                        <option>Utilities</option>
+                        <option>Professional</option>
+                        <option>General</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">From Date</label>
+                    <input type="date" id="f_from" class="form-control"/>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">To Date</label>
+                    <input type="date" id="f_to" class="form-control"/>
+                </div>
+            </div>
+            <div class="mt-3 d-flex gap-2">
+                <button class="btn btn-primary" onclick="doSearch()">
+                    <i class="bi bi-search me-1"></i>Search
+                </button>
+                <button class="btn btn-outline-secondary" onclick="clearFilters()">
+                    <i class="bi bi-x-circle me-1"></i>Clear
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+            <span class="fw-semibold"><i class="bi bi-table me-2 text-primary"></i>Results</span>
+            <small class="text-muted" id="resultCount"></small>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Invoice No</th><th>Vendor</th><th>Date</th>
+                            <th>Total</th><th>Category</th><th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="searchResults">
+                        <tr><td colspan="6" class="text-center py-4 text-muted">
+                            <i class="bi bi-search me-2"></i>Use the filters above to search invoices
+                        </td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer bg-transparent">
+            <nav><ul class="pagination pagination-sm mb-0" id="searchPagination"></ul></nav>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/app.js}"></script>
+<script>
+    if (localStorage.getItem('darkMode') === 'true') document.body.classList.add('dark-mode');
+    document.getElementById('darkToggle').addEventListener('click', () => {
+        document.body.classList.toggle('dark-mode');
+        localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+    });
+    function logout() { fetch('/api/auth/logout',{method:'POST'}).then(()=>window.location.href='/login'); }
+
+    // Allow Enter key to trigger search
+    document.querySelectorAll('#f_invoiceNumber,#f_vendor').forEach(el =>
+        el.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); }));
+
+    async function doSearch(page = 0) {
+        const params = new URLSearchParams({ page, size: 10 });
+        const inv = document.getElementById('f_invoiceNumber').value.trim();
+        const vendor = document.getElementById('f_vendor').value.trim();
+        const cat = document.getElementById('f_category').value;
+        const from = document.getElementById('f_from').value;
+        const to = document.getElementById('f_to').value;
+        if (inv) params.set('invoiceNumber', inv);
+        if (vendor) params.set('vendor', vendor);
+        if (cat) params.set('category', cat);
+        if (from) params.set('from', from);
+        if (to) params.set('to', to);
+
+        const data = await apiFetch('/api/invoices/search?' + params.toString());
+        if (!data) return;
+
+        document.getElementById('resultCount').textContent = `${data.totalElements} result(s) found`;
+        const tbody = document.getElementById('searchResults');
+        if (!data.content.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">No invoices match your search</td></tr>';
+            document.getElementById('searchPagination').innerHTML = '';
+            return;
+        }
+        tbody.innerHTML = data.content.map(inv => `
+            <tr>
+                <td class="fw-semibold">${inv.invoiceNumber||'–'}</td>
+                <td>${inv.vendorName||'–'}</td>
+                <td>${inv.invoiceDate||'–'}</td>
+                <td>₹${Number(inv.totalAmount||0).toLocaleString('en-IN')}</td>
+                <td><span class="badge bg-light text-dark border">${inv.category||'General'}</span></td>
+                <td><span class="badge ${statusBadge(inv.status)}">${inv.status}</span></td>
+            </tr>`).join('');
+
+        // Pagination
+        let pHtml = '';
+        for (let i = 0; i < data.totalPages; i++) {
+            pHtml += `<li class="page-item ${i===page?'active':''}">
+                <a class="page-link" href="#" onclick="doSearch(${i})">${i+1}</a></li>`;
+        }
+        document.getElementById('searchPagination').innerHTML = pHtml;
+    }
+
+    function clearFilters() {
+        ['f_invoiceNumber','f_vendor','f_from','f_to'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('f_category').value = '';
+        document.getElementById('searchResults').innerHTML =
+            '<tr><td colspan="6" class="text-center py-4 text-muted">Use the filters above to search invoices</td></tr>';
+        document.getElementById('resultCount').textContent = '';
+        document.getElementById('searchPagination').innerHTML = '';
+    }
+
+    function statusBadge(s) {
+        return {VERIFIED:'bg-success',DUPLICATE:'bg-warning text-dark',ANOMALY:'bg-danger',PENDING:'bg-secondary'}[s]||'bg-secondary';
+    }
+</script>
+</body>
+</html>

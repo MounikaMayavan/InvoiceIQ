@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>InvoiceIQ – My Invoices</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"/>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="/dashboard"><i class="bi bi-receipt-cutoff me-2"></i>InvoiceIQ</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navMenu">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link" href="/dashboard"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="/upload"><i class="bi bi-cloud-upload me-1"></i>Upload</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/invoices"><i class="bi bi-file-earmark-text me-1"></i>Invoices</a></li>
+                <li class="nav-item"><a class="nav-link" href="/search"><i class="bi bi-search me-1"></i>Search</a></li>
+                <li class="nav-item"><a class="nav-link" href="/profile"><i class="bi bi-person me-1"></i>Profile</a></li>
+            </ul>
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-outline-light btn-sm" id="darkToggle"><i class="bi bi-moon-fill"></i></button>
+                <button class="btn btn-outline-light btn-sm" onclick="logout()"><i class="bi bi-box-arrow-right me-1"></i>Logout</button>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0"><i class="bi bi-file-earmark-text me-2 text-primary"></i>My Invoices</h4>
+        <div class="d-flex gap-2 align-items-center">
+            <select class="form-select form-select-sm" id="sortSelect" style="width:auto" onchange="loadInvoices()">
+                <option value="uploadedAt">Sort: Upload Date</option>
+                <option value="invoiceDate">Sort: Invoice Date</option>
+                <option value="totalAmount">Sort: Amount</option>
+                <option value="vendorName">Sort: Vendor</option>
+            </select>
+            <select class="form-select form-select-sm" id="sizeSelect" style="width:auto" onchange="loadInvoices()">
+                <option value="10">10 / page</option>
+                <option value="25">25 / page</option>
+                <option value="50">50 / page</option>
+            </select>
+            <a href="/upload" class="btn btn-primary btn-sm"><i class="bi bi-plus me-1"></i>Upload New</a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Invoice No</th>
+                            <th>Vendor</th>
+                            <th>Date</th>
+                            <th>Total</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Score</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="invoiceTable">
+                        <tr><td colspan="9" class="text-center py-4">
+                            <div class="spinner-border text-primary"></div>
+                        </td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer bg-transparent d-flex justify-content-between align-items-center">
+            <small class="text-muted" id="pageInfo"></small>
+            <nav><ul class="pagination pagination-sm mb-0" id="pagination"></ul></nav>
+        </div>
+    </div>
+</div>
+
+<!-- Invoice Detail Modal -->
+<div class="modal fade" id="detailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-file-earmark-text me-2"></i>Invoice Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/app.js}"></script>
+<script>
+    if (localStorage.getItem('darkMode') === 'true') document.body.classList.add('dark-mode');
+    document.getElementById('darkToggle').addEventListener('click', () => {
+        document.body.classList.toggle('dark-mode');
+        localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+    });
+    function logout() { fetch('/api/auth/logout',{method:'POST'}).then(()=>window.location.href='/login'); }
+
+    let currentPage = 0;
+
+    async function loadInvoices(page = 0) {
+        currentPage = page;
+        const sort = document.getElementById('sortSelect').value;
+        const size = document.getElementById('sizeSelect').value;
+        const data = await apiFetch(`/api/invoices?page=${page}&size=${size}&sort=${sort}`);
+        if (!data) return;
+
+        const tbody = document.getElementById('invoiceTable');
+        if (!data.content.length) {
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">No invoices found. <a href="/upload">Upload one!</a></td></tr>';
+            document.getElementById('pageInfo').textContent = '';
+            document.getElementById('pagination').innerHTML = '';
+            return;
+        }
+
+        tbody.innerHTML = data.content.map((inv, i) => `
+            <tr>
+                <td class="text-muted small">${page * size + i + 1}</td>
+                <td class="fw-semibold">${inv.invoiceNumber || '–'}</td>
+                <td>${inv.vendorName || '–'}</td>
+                <td>${inv.invoiceDate || '–'}</td>
+                <td class="fw-semibold">₹${Number(inv.totalAmount||0).toLocaleString('en-IN')}</td>
+                <td><span class="badge bg-light text-dark border">${inv.category || 'General'}</span></td>
+                <td><span class="badge ${statusBadge(inv.status)}">${inv.status}</span>
+                    ${inv.isDuplicate ? '<i class="bi bi-copy text-warning ms-1" title="Duplicate"></i>' : ''}</td>
+                <td>
+                    <div class="d-flex align-items-center gap-1">
+                        <div class="progress flex-grow-1" style="height:5px;min-width:40px">
+                            <div class="progress-bar bg-success" style="width:${inv.confidenceScore||0}%"></div>
+                        </div>
+                        <small>${Math.round(inv.confidenceScore||0)}%</small>
+                    </div>
+                </td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary" onclick="viewDetail(${inv.id})" title="View">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger ms-1" onclick="deleteInvoice(${inv.id})" title="Delete">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>`).join('');
+
+        document.getElementById('pageInfo').textContent =
+            `Showing ${data.numberOfElements} of ${data.totalElements} invoices`;
+        renderPagination(data.totalPages, page);
+    }
+
+    function renderPagination(total, current) {
+        const ul = document.getElementById('pagination');
+        let html = `<li class="page-item ${current===0?'disabled':''}">
+            <a class="page-link" href="#" onclick="loadInvoices(${current-1})">«</a></li>`;
+        for (let i = 0; i < total; i++) {
+            if (total > 7 && Math.abs(i - current) > 2 && i !== 0 && i !== total-1) {
+                if (i === 1 || i === total-2) html += '<li class="page-item disabled"><span class="page-link">…</span></li>';
+                continue;
+            }
+            html += `<li class="page-item ${i===current?'active':''}">
+                <a class="page-link" href="#" onclick="loadInvoices(${i})">${i+1}</a></li>`;
+        }
+        html += `<li class="page-item ${current===total-1?'disabled':''}">
+            <a class="page-link" href="#" onclick="loadInvoices(${current+1})">»</a></li>`;
+        ul.innerHTML = html;
+    }
+
+    async function viewDetail(id) {
+        const inv = await apiFetch('/api/invoices/' + id);
+        if (!inv) return;
+        document.getElementById('modalBody').innerHTML = `
+            <div class="row g-3">
+                <div class="col-sm-6"><strong>Invoice #:</strong> ${inv.invoiceNumber||'–'}</div>
+                <div class="col-sm-6"><strong>Vendor:</strong> ${inv.vendorName||'–'}</div>
+                <div class="col-sm-6"><strong>Date:</strong> ${inv.invoiceDate||'–'}</div>
+                <div class="col-sm-6"><strong>GST:</strong> ${inv.gstNumber||'–'}</div>
+                <div class="col-sm-4"><strong>Subtotal:</strong> ₹${inv.subtotal||0}</div>
+                <div class="col-sm-4"><strong>Tax:</strong> ₹${inv.taxAmount||0}</div>
+                <div class="col-sm-4"><strong>Total:</strong> <span class="fw-bold text-success">₹${inv.totalAmount||0}</span></div>
+                <div class="col-sm-6"><strong>Category:</strong> ${inv.category||'–'}</div>
+                <div class="col-sm-6"><strong>Status:</strong> <span class="badge ${statusBadge(inv.status)}">${inv.status}</span></div>
+                <div class="col-12"><strong>Confidence:</strong>
+                    <div class="progress mt-1" style="height:8px">
+                        <div class="progress-bar bg-success" style="width:${inv.confidenceScore||0}%"></div>
+                    </div>
+                    <small>${Math.round(inv.confidenceScore||0)}%</small>
+                </div>
+                ${inv.missingFields ? `<div class="col-12"><div class="alert alert-info py-2 mb-0"><strong>Missing:</strong> ${inv.missingFields}</div></div>` : ''}
+                ${inv.anomalyNotes ? `<div class="col-12"><div class="alert alert-danger py-2 mb-0"><strong>Anomaly:</strong> ${inv.anomalyNotes}</div></div>` : ''}
+            </div>`;
+        new bootstrap.Modal(document.getElementById('detailModal')).show();
+    }
+
+    async function deleteInvoice(id) {
+        if (!confirm('Delete this invoice? This cannot be undone.')) return;
+        const token = localStorage.getItem('token');
+        const res = await fetch('/api/invoices/' + id, {
+            method: 'DELETE',
+            headers: token ? {'Authorization': 'Bearer ' + token} : {}
+        });
+        if (res.ok) loadInvoices(currentPage);
+        else alert('Delete failed');
+    }
+
+    function statusBadge(s) {
+        return {VERIFIED:'bg-success',DUPLICATE:'bg-warning text-dark',ANOMALY:'bg-danger',PENDING:'bg-secondary'}[s]||'bg-secondary';
+    }
+
+    loadInvoices();
+</script>
+</body>
+</html>

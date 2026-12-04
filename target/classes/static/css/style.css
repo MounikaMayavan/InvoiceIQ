@@ -1,0 +1,195 @@
+/* ===== InvoiceIQ Styles ===== */
+
+:root {
+    --bg: #f8f9fa;
+    --card-bg: #ffffff;
+    --text: #212529;
+    --text-muted: #6c757d;
+    --border: #dee2e6;
+    --navbar-bg: #0d6efd;
+}
+
+body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    transition: background-color 0.3s, color 0.3s;
+}
+
+/* ===== Dark Mode ===== */
+body.dark-mode {
+    --bg: #121212;
+    --card-bg: #1e1e1e;
+    --text: #e0e0e0;
+    --text-muted: #9e9e9e;
+    --border: #333;
+    background-color: var(--bg);
+    color: var(--text);
+}
+
+body.dark-mode .card {
+    background-color: var(--card-bg);
+    border-color: var(--border) !important;
+    color: var(--text);
+}
+
+body.dark-mode .table {
+    color: var(--text);
+    --bs-table-bg: var(--card-bg);
+    --bs-table-hover-bg: #2a2a2a;
+}
+
+body.dark-mode .table-light,
+body.dark-mode .card-header {
+    background-color: #2a2a2a !important;
+    color: var(--text);
+}
+
+body.dark-mode .form-control,
+body.dark-mode .form-select {
+    background-color: #2a2a2a;
+    border-color: var(--border);
+    color: var(--text);
+}
+
+body.dark-mode .form-control:focus,
+body.dark-mode .form-select:focus {
+    background-color: #333;
+    color: var(--text);
+}
+
+body.dark-mode .modal-content {
+    background-color: var(--card-bg);
+    color: var(--text);
+}
+
+body.dark-mode .bg-light {
+    background-color: #2a2a2a !important;
+}
+
+body.dark-mode .text-muted { color: var(--text-muted) !important; }
+
+body.dark-mode .nav-tabs .nav-link.active {
+    background-color: var(--card-bg);
+    border-color: var(--border);
+    color: var(--text);
+}
+
+body.dark-mode .nav-tabs .nav-link {
+    color: var(--text-muted);
+}
+
+/* ===== Auth Pages ===== */
+.auth-bg {
+    background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 50%, #084298 100%);
+    min-height: 100vh;
+}
+
+.auth-card {
+    border-radius: 16px;
+    border: none;
+}
+
+/* ===== Stat Cards ===== */
+.stat-card {
+    border-radius: 12px;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(0,0,0,.12) !important;
+}
+
+.stat-icon {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* ===== Drop Zone ===== */
+.drop-zone {
+    border: 2px dashed #0d6efd !important;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.drop-zone:hover,
+.drop-zone.drag-over {
+    background-color: rgba(13, 110, 253, 0.06);
+    border-color: #0a58ca !important;
+}
+
+body.dark-mode .drop-zone {
+    border-color: #4d8ffd !important;
+}
+
+body.dark-mode .drop-zone:hover,
+body.dark-mode .drop-zone.drag-over {
+    background-color: rgba(77, 143, 253, 0.1);
+}
+
+/* ===== Avatar ===== */
+.avatar-circle {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0d6efd, #0a58ca);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ===== Navbar ===== */
+.navbar {
+    box-shadow: 0 2px 10px rgba(0,0,0,.15);
+}
+
+/* ===== Cards ===== */
+.card {
+    border-radius: 12px;
+}
+
+.card-header {
+    border-radius: 12px 12px 0 0 !important;
+    padding: 0.85rem 1.25rem;
+}
+
+/* ===== Tables ===== */
+.table th {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+}
+
+/* ===== Pagination ===== */
+.page-link { border-radius: 6px !important; margin: 0 2px; }
+
+/* ===== Progress bars ===== */
+.progress { border-radius: 10px; }
+.progress-bar { border-radius: 10px; }
+
+/* ===== Badges ===== */
+.badge { font-size: 0.75rem; padding: 0.35em 0.65em; }
+
+/* ===== Scrollbar ===== */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+body.dark-mode ::-webkit-scrollbar-thumb { background: #555; }
+
+/* ===== Responsive ===== */
+@media (max-width: 576px) {
+    .stat-icon { width: 48px; height: 48px; }
+    .fs-3 { font-size: 1.4rem !important; }
+}
